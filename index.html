@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="ko" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalkEcho - 영어 회화 & 발음 피드백 학습</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Pretendard fallback -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        accent: {
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                        },
+                        success: {
+                            50: '#f0fdf4',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                        },
+                        warning: {
+                            50: '#fffbeb',
+                            500: '#eab308',
+                        },
+                        danger: {
+                            50: '#fef2f2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(59, 130, 246, 0.08)',
+                        'premium': '0 20px 40px -15px rgba(37, 99, 235, 0.15)',
+                        'premium-dark': '0 20px 40px -15px rgba(0, 0, 0, 0.4)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        @keyframes pulse-custom {
+            0%, 100% { transform: scale(1); opacity: 0.15; }
+            50% { transform: scale(1.2); opacity: 0.4; }
+        }
+        .mic-pulse-1 {
+            animation: pulse-custom 1.8s infinite ease-in-out;
+        }
+        .mic-pulse-2 {
+            animation: pulse-custom 1.8s infinite ease-in-out 0.9s;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-brand-500 to-indigo-600 text-white p-2 rounded-2xl shadow-premium">
+                    <i data-lucide="speech" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-black tracking-tight bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent">TalkEcho</h1>
+                    <p class="text-[10px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Pronunciation & Translation Arena</p>
+                </div>
+            </div>
+
+            <!-- Global Context Selector Dropdown (Desktop) -->
+            <div class="hidden md:flex items-center space-x-2">
+                <label for="context-select" class="text-xs font-bold text-slate-400 dark:text-slate-500">학습 상황:</label>
+                <div class="relative">
+                    <select id="context-select" onchange="changeContext(this.value)" class="bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-700 dark:text-slate-200 cursor-pointer">
+                        <option value="restaurant" selected>🍔 식당 (At the Restaurant)</option>
+                        <option value="airport">✈️ 공항 (Airport Check-in)</option>
+                        <option value="hotel">🏨 호텔 (Hotel Front Desk)</option>
+                        <option value="shopping">🛍️ 쇼핑 (Shopping Department)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Header Action Elements -->
+            <div class="flex items-center space-x-3">
+                <!-- Theme Toggle Button -->
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 transition" title="테마 전환">
+                    <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+                
+                <!-- Reset Stats Button -->
+                <button onclick="promptResetProgress()" class="p-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 text-rose-500 transition" title="학습 진척도 초기화">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+                
+                <!-- Grade Badge -->
+                <div class="flex items-center space-x-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200/40 dark:border-slate-700/50">
+                    <i data-lucide="medal" class="w-4 h-4 text-amber-500"></i>
+                    <span id="level-badge" class="text-xs font-extrabold text-slate-600 dark:text-slate-300">Level 1</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- ================= LEFT COLUMN: Situations & Dialogues List ================= -->
+        <section class="lg:col-span-4 space-y-6">
+            
+            <!-- Mobile Selector (Visible only on mobile screen widths) -->
+            <div class="md:hidden bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft">
+                <p class="text-xs font-bold text-slate-400 mb-2">학습 카테고리 선택</p>
+                <select id="mobile-context-select" onchange="changeContext(this.value)" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-800 dark:text-slate-100">
+                    <option value="restaurant">🍔 식당 (At the Restaurant)</option>
+                    <option value="airport">✈️ 공항 (Airport Check-in)</option>
+                    <option value="hotel">🏨 호텔 (Hotel Front Desk)</option>
+                    <option value="shopping">🛍️ 쇼핑 (Shopping Department)</option>
+                </select>
+            </div>
+
+            <!-- Context Card Quick Selection Grid (Desktop only) -->
+            <div class="hidden md:block bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-800 p-5 shadow-soft space-y-4">
+                <h3 class="text-xs font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-1">상황 카테고리 (Contexts)</h3>
+                <div class="grid grid-cols-1 gap-2.5" id="desktop-category-list">
+                    <!-- Javascript will dynamically inject categories here -->
+                </div>
+            </div>
+
+            <!-- Dialogue Sentence Navigator in Selected Context -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-800 p-5 shadow-soft space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-1">문장 리스트 (Dialogues)</h3>
+                    <span id="sentence-count-label" class="text-[10px] font-bold text-slate-400">학습 문장</span>
+                </div>
+                
+                <div class="space-y-2" id="dialogue-list-container">
+                    <!-- Javascript will dynamically inject dialogue buttons here -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================= RIGHT COLUMN: Interactive Practice Room ================= -->
+        <section class="lg:col-span-8 space-y-6">
+            
+            <!-- Context Active Header Description -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-soft gap-4">
+                <div class="flex items-center space-x-3">
+                    <span id="active-icon" class="text-3xl bg-slate-50 dark:bg-slate-900 p-2.5 rounded-2xl">🍔</span>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h2 id="active-category-title" class="font-black text-base">At the Restaurant (식당)</h2>
+                            <span class="px-2 py-0.5 text-[9px] font-extrabold bg-brand-100 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400 uppercase tracking-wider rounded-md">Interactive</span>
+                        </div>
+                        <p id="active-category-desc" class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">상황 속 유용한 필수 영어 문장을 원어민 발음으로 읽고, 내 목소리로 훈련합니다.</p>
+                    </div>
+                </div>
+                <div class="text-left sm:text-right flex-shrink-0">
+                    <span class="text-xs text-slate-400">세션 완료율:</span>
+                    <p id="session-progress-text" class="text-sm font-extrabold text-brand-600 dark:text-brand-400">0% (0 / 0 완료)</p>
+                </div>
+            </div>
+
+            <!-- Target English Sentence Master Card -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-800 p-6 md:p-8 shadow-premium dark:shadow-premium-dark space-y-6 relative overflow-hidden">
+                <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-brand-50/50 dark:bg-brand-950/20 rounded-full blur-xl pointer-events-none"></div>
+                
+                <div class="flex items-center justify-between">
+                    <span id="target-label" class="text-[10px] font-extrabold tracking-widest text-brand-500 uppercase">Target Sentence 01</span>
+                    <div class="flex items-center space-x-1 text-slate-400 text-xs">
+                        <i data-lucide="bookmark" class="w-3.5 h-3.5 text-brand-500"></i>
+                        <span>핵심 문장 훈련</span>
+                    </div>
+                </div>
+
+                <!-- Central English Prompt Sentence -->
+                <div class="space-y-2">
+                    <h2 id="current-target-en" class="text-2xl md:text-3.5xl font-black text-slate-800 dark:text-white tracking-tight leading-snug">
+                        I'd like to make a reservation for two people.
+                    </h2>
+                    
+                    <!-- Translation Hint Segment -->
+                    <div class="flex items-center space-x-2 bg-slate-50/80 dark:bg-slate-900/40 px-3.5 py-2 rounded-xl border border-slate-100 dark:border-slate-750 max-w-max">
+                        <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                        <p id="current-target-ko" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            힌트 번역: 두 명 예약하고 싶습니다.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Pronunciation Guide Callout Card -->
+                <div class="bg-brand-50/50 dark:bg-brand-950/20 border border-brand-100/50 dark:border-brand-900/30 p-4 rounded-2xl flex items-start space-x-3">
+                    <i data-lucide="sparkles" class="text-brand-500 w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                    <div>
+                        <h4 class="text-xs font-extrabold text-brand-600 dark:text-brand-400">발음 & 억양 팁</h4>
+                        <p id="current-target-tips" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                            reservation의 발음 시 강세를 'va' 부분에 주어 부드럽게 발음해 보세요.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- TTS Audio Play Controllers -->
+                <div class="pt-6 border-t border-slate-100 dark:border-slate-700/50 flex flex-wrap items-center justify-between gap-4">
+                    <!-- Listen Button -->
+                    <button onclick="playTTS()" class="flex items-center space-x-2.5 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-soft hover:shadow-brand-500/20 transition-all">
+                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        <span>원어민 음성 듣기</span>
+                    </button>
+
+                    <!-- Speed Control Pills -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/20 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 px-2 font-bold uppercase">배속</span>
+                        <button onclick="setSpeed(0.8)" id="speed-08" class="text-[11px] font-bold px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-slate-100">0.8x</button>
+                        <button onclick="setSpeed(1.0)" id="speed-10" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-sm">1.0x</button>
+                        <button onclick="setSpeed(1.2)" id="speed-12" class="text-[11px] font-bold px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-slate-100">1.2x</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Interactive Challenge Sandbox Tab -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Sandbox Card 1: Translation Workspace -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-800 p-5 md:p-6 shadow-soft space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center space-x-2">
+                            <i data-lucide="pen-tool" class="w-4 h-4 text-brand-500"></i>
+                            <span>1. 번역 테스트</span>
+                        </h3>
+                        <span class="text-[10px] text-slate-400">의미 정합성 평가</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label for="user-trans-input" class="text-[11px] font-bold text-slate-400 block">제공된 영어 문장을 한국어로 직접 번역해 보세요:</label>
+                        <textarea id="user-trans-input" rows="3" class="w-full bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/80 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-2xl p-4 text-xs font-medium focus:outline-none placeholder-slate-400 text-slate-700 dark:text-slate-200" placeholder="예) 두 명 오후 7시에 예약 요청합니다."></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <span class="text-[10px] text-slate-400">제출 시 의미 일치율이 점수화됩니다.</span>
+                        <button onclick="submitTranslation()" class="bg-slate-100 dark:bg-slate-700 hover:bg-brand-50 dark:hover:bg-brand-950/20 hover:text-brand-600 dark:hover:text-brand-400 text-slate-700 dark:text-slate-300 font-extrabold text-xs px-4 py-2.5 rounded-xl transition duration-200">
+                            번역 정답 제출
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sandbox Card 2: Pronunciation Microphone Workspace -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-800 p-5 md:p-6 shadow-soft flex flex-col justify-between space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center space-x-2">
+                            <i data-lucide="mic" class="w-4 h-4 text-brand-500"></i>
+                            <span>2. 발음 테스트</span>
+                        </h3>
+                        <span id="stt-status-pill" class="text-[10px] text-slate-400 font-bold">마이크 대기 중</span>
+                    </div>
+
+                    <!-- Speech Waveform visualization Container -->
+                    <div class="flex flex-col items-center justify-center py-2 space-y-3">
+                        
+                        <div class="relative flex items-center justify-center">
+                            <!-- Glowing pulsing rings (CSS animation driven) -->
+                            <div id="mic-ring-1" class="hidden absolute inset-0 -m-3 bg-brand-500/20 rounded-full mic-pulse-1"></div>
+                            <div id="mic-ring-2" class="hidden absolute inset-0 -m-3 bg-brand-500/10 rounded-full mic-pulse-2"></div>
+                            
+                            <!-- Master Recording Interactive Button -->
+                            <button id="main-mic-btn" onclick="toggleSTT()" class="relative z-10 w-20 h-20 bg-gradient-to-tr from-brand-600 to-indigo-600 hover:scale-105 active:scale-95 text-white rounded-full flex items-center justify-center shadow-premium transition duration-300">
+                                <i id="main-mic-icon" data-lucide="mic" class="w-8 h-8"></i>
+                            </button>
+                        </div>
+
+                        <!-- HTML5 Canvas Sine wave generator -->
+                        <div class="w-full h-8 flex items-center justify-center">
+                            <canvas id="wave-canvas" class="w-full max-w-[200px] h-full hidden"></canvas>
+                        </div>
+
+                        <p id="mic-status-label" class="text-xs font-bold text-slate-400 text-center leading-relaxed">
+                            마이크 단추를 터치하고 영어로 말해보세요.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Real-time Diagnostic Feedback Panel Layout (Hidden until interactive result arrives) -->
+            <div id="feedback-box" class="hidden bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-800 p-6 md:p-8 shadow-soft space-y-6">
+                
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700/50">
+                    <h4 class="font-extrabold flex items-center space-x-2 text-sm sm:text-base">
+                        <i data-lucide="check-circle" class="text-success-500 w-5 h-5"></i>
+                        <span>실시간 피드백 진단 결과</span>
+                    </h4>
+                    <span id="feedback-match-tier" class="text-xs font-bold px-3 py-1 bg-success-50 dark:bg-success-950/20 text-success-500 rounded-full">정상 분석 완료</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    
+                    <!-- SVG Circular Matching Score Gauge -->
+                    <div class="md:col-span-4 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-700/50 pb-6 md:pb-0 md:pr-6">
+                        <div class="relative w-32 h-32 flex items-center justify-center">
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="64" cy="64" r="54" stroke-width="8" stroke="currentColor" class="text-slate-100 dark:text-slate-700" fill="transparent"></circle>
+                                <circle id="gauge-progress" cx="64" cy="64" r="54" stroke-width="8" stroke="currentColor" class="text-brand-500 transition-all duration-700" fill="transparent" stroke-dasharray="339.29" stroke-dashoffset="339.29"></circle>
+                            </svg>
+                            <div class="absolute flex flex-col items-center justify-center">
+                                <span id="gauge-score-value" class="text-3xl font-black text-slate-800 dark:text-white leading-none">0</span>
+                                <span class="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest mt-1">Match Score</span>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 font-bold mt-3">합격 기준선: 60점</p>
+                    </div>
+
+                    <!-- Highlight Matcher Detailed Differences -->
+                    <div class="md:col-span-8 space-y-4">
+                        
+                        <!-- Word Highlight Card -->
+                        <div class="space-y-2">
+                            <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">내가 발음한 단어별 세부 분석</p>
+                            <div id="word-matching-output" class="text-sm md:text-base font-bold leading-relaxed p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-150/40 dark:border-slate-850">
+                                <!-- Dynamic highlight word chips go here -->
+                            </div>
+                            <div class="flex items-center space-x-2 text-[10px] text-slate-400">
+                                <span class="inline-block w-2.5 h-2.5 bg-success-500 rounded-sm"></span>
+                                <span>정확히 일치한 단어</span>
+                                <span class="inline-block w-2.5 h-2.5 bg-danger-500 rounded-sm ml-2"></span>
+                                <span>누락/재교정 추천 단어</span>
+                            </div>
+                        </div>
+
+                        <!-- Translation Match Gauge feedback -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between text-[10px] font-extrabold uppercase text-slate-400">
+                                <span>국문 번역 일치도</span>
+                                <span id="trans-score-label" class="text-brand-500">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 dark:bg-slate-900 h-2 rounded-full overflow-hidden">
+                                <div id="trans-progress-bar" class="bg-gradient-to-r from-brand-500 to-indigo-500 h-full w-[0%] rounded-full transition-all duration-500"></div>
+                            </div>
+                            <p id="trans-verdict-desc" class="text-[10px] text-slate-400 leading-normal">
+                                번역 평가 결과가 여기에 표출됩니다. 번역창에 작성하고 제출 단추를 탭하세요.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Next Expression Action Button -->
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-700/50 flex items-center justify-end space-x-3">
+                    <button onclick="resetActiveFeedbackState()" class="px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition duration-200">
+                        이 문장 다시 학습하기
+                    </button>
+                    <button onclick="goToNextSentence()" class="px-5 py-3 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-soft hover:shadow-brand-500/20 transition-all flex items-center space-x-1.5">
+                        <span>다음 문장으로 이동</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Compatibility Alert custom dialog sheet (Standard system alert blocks prohibited) -->
+    <div id="compat-alert-modal" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md p-6 rounded-3xl border border-slate-100 dark:border-slate-700/50 shadow-premium text-center space-y-4">
+            <div class="w-12 h-12 bg-rose-50 dark:bg-rose-950/20 text-rose-500 rounded-full flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100">지원되지 않는 브라우저 안내</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                현재 사용 중인 브라우저는 <strong class="text-brand-500">Web Speech API</strong>를 원활히 지원하지 않습니다. 
+                영어 듣기/말하기(STT/TTS) 기능을 포함한 최상의 경험을 위해 <strong>Google Chrome, Apple Safari, Microsoft Edge</strong>로 접속해 주세요.
+            </p>
+            <div class="pt-2">
+                <button onclick="closeCompatModal()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-3 rounded-2xl shadow-soft transition">
+                    확인 및 체험용 가상 모드로 진행
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Premium Confirm Modal (Replaces browser confirm window) -->
+    <div id="custom-confirm-modal" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md p-6 rounded-3xl border border-slate-100 dark:border-slate-700/50 shadow-premium text-center space-y-4">
+            <div class="w-12 h-12 bg-amber-50 dark:bg-amber-950/20 text-amber-500 rounded-full flex items-center justify-center mx-auto">
+                <i data-lucide="help-circle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-base font-extrabold text-slate-800 dark:text-slate-100">학습 기록 초기화</h3>
+            <p id="confirm-message" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                정말로 모든 학습 점수와 진행 현황을 리셋하고 초기화하시겠습니까? 이 작업은 복구할 수 없습니다.
+            </p>
+            <div class="pt-2 flex items-center space-x-3">
+                <button onclick="closeConfirmModal(false)" class="w-1/2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs py-3 rounded-2xl transition">
+                    취소
+                </button>
+                <button onclick="closeConfirmModal(true)" class="w-1/2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-3 rounded-2xl shadow-soft transition">
+                    초기화 실행
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- In-app Floating Toast Notify UI component -->
+    <div id="toast-container" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 bg-slate-900/90 text-white dark:bg-slate-100 dark:text-slate-900 backdrop-blur-sm px-6 py-3.5 rounded-2xl flex items-center space-x-3 shadow-premium opacity-0 pointer-events-none transition-all duration-300">
+        <i id="toast-icon-box" data-lucide="info" class="w-5 h-5 text-brand-500"></i>
+        <span id="toast-text-box" class="text-xs font-bold">인앱 알림 알림</span>
+    </div>
+
+    <!-- Custom Pure Javascript App Core logic -->
+    <script>
+        /*
+        * ==========================================
+        * [학습용 상황별 다국어 시나리오 데이터셋]
+        * 새로운 표현을 추가하려면 이 APP_DATA 객체 내에
+        * 새로운 키나 배열 데이터를 추가해 주세요.
+        * ==========================================
+        */
+        const APP_DATA = {
+            restaurant: {
+                id: 'restaurant',
+                title_ko: '식당',
+                title_en: 'Restaurant',
+                icon: '🍔',
+                desc: '식당 테이블 안내 확인, 주문 및 각자 더치페이 계산서 정산하기',
+                sentences: [
+                    {
+                        en: "I'd like to make a reservation for two people at seven p.m.",
+                        ko: "오후 7시에 두 명 예약하고 싶습니다.",
+                        tips: "'reservation' 발음 시 'r'과 'v' 발음에 유의하며 강세를 세 번째 음절인 'va'에 두세요.",
+                        keywords: ["예약", "오후", "7시", "두", "명"]
+                    },
+                    {
+                        en: "What do you recommend as the best dish here?",
+                        ko: "여기서 가장 추천하는 메인 요리는 무엇인가요?",
+                        tips: "'recommend' 발음 시 강세가 맨 마지막 음절인 'mend'에 정확히 들어가는 것이 포인트입니다.",
+                        keywords: ["여기", "가장", "추천", "요리"]
+                    },
+                    {
+                        en: "Could we have the bill, please? We would like to pay separately.",
+                        ko: "계산서 좀 주시겠어요? 따로 지불할게요.",
+                        tips: "'separately'는 뭉개지기 쉬운 음절입니다. '세프러틀리'로 가볍고 빠르게 끝내 발음하세요.",
+                        keywords: ["계산서", "따로", "계산"]
+                    }
+                ]
+            },
+            airport: {
+                id: 'airport',
+                title_ko: '공항',
+                title_en: 'Airport Check-in',
+                icon: '✈️',
+                desc: '항공 카운터 발권 수속 및 기내 위탁 위임 수하물 상담 체크',
+                sentences: [
+                    {
+                        en: "I'd like to check in for my flight to New York.",
+                        ko: "뉴욕행 항공편의 탑승 수속을 밟고 싶습니다.",
+                        tips: "'check in'은 끊지 말고 '체킨'처럼 매끄럽게 부드럽게 굴려 연음 처리하세요.",
+                        keywords: ["뉴욕", "항공", "탑승", "수속", "체크인"]
+                    },
+                    {
+                        en: "Does my ticket include any free checked baggage?",
+                        ko: "제 티켓에 무료로 위탁 수하물이 포함되어 있나요?",
+                        tips: "'baggage'의 강세는 첫 글자 'ba'에 있고, 'checked'는 '첵트'로 가볍게 끊으세요.",
+                        keywords: ["티켓", "무료", "수하물", "위탁", "포함"]
+                    }
+                ]
+            },
+            hotel: {
+                id: 'hotel',
+                title_ko: '호텔',
+                title_en: 'Hotel Front Desk',
+                icon: '🏨',
+                desc: '호텔 도착 체크인, 부대 수영장 정보 문의 및 컨시어지 룸 서비스 조율',
+                sentences: [
+                    {
+                        en: "I have a reservation under the name of Bruce Lee.",
+                        ko: "브루스 리라는 이름으로 예약했습니다.",
+                        tips: "'under the name'은 빠르게 '언더더네임'처럼 하나의 덩어리로 묶어 단음처럼 발음하세요.",
+                        keywords: ["이름", "예약", "브루스", "리"]
+                    },
+                    {
+                        en: "Could I have a room with a nice ocean view, please?",
+                        ko: "전망이 좋은 오션뷰 객실로 배정받을 수 있을까요?",
+                        tips: "'ocean view'를 읽을 때 연음하여 한 단어처럼 '오션뷰' 형태로 기복을 주세요.",
+                        keywords: ["방", "객실", "오션뷰", "바다", "전망"]
+                    }
+                ]
+            },
+            shopping: {
+                id: 'shopping',
+                title_ko: '쇼핑',
+                title_en: 'Shopping Department',
+                icon: '🛍️',
+                desc: '원하는 피팅 아이템 크기 선택 및 신용카드 면세 환급 혜택 문의',
+                sentences: [
+                    {
+                        en: "Do you have this jacket in a smaller size?",
+                        ko: "이 재킷으로 더 작은 사이즈가 있나요?",
+                        tips: "'smaller'를 길게 늘이지 말고 짧고 직관적으로 끊어서 '스몰러'로 처리합니다.",
+                        keywords: ["재킷", "작은", "사이즈", "치수"]
+                    },
+                    {
+                        en: "Can I get a tax refund on this luxury item?",
+                        ko: "이 물품에 대해 택스 리펀(면세 환급)을 받을 수 있나요?",
+                        tips: "'refund'의 강세는 뒷부분 'fund'에 정확히 위치해야 의미 인식이 깔끔하게 됩니다.",
+                        keywords: ["택스", "리펀", "환급", "면세", "세금"]
+                    }
+                ]
+            }
+        };
+
+        // State variables
+        let currentContext = 'restaurant';
+        let currentIndex = 0;
+        let playRate = 1.0;
+        let isRecording = false;
+        let isCompatibilityOk = true;
+        let scoreRecords = {}; // Persistent learning tracker
+        let sttTimeout = null;
+        let customConfirmCallback = null;
+
+        // Speech Recognition instances
+        let SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+
+        // HTML Canvas properties for Wave Visualizer
+        let canvas = null;
+        let ctx = null;
+        let animationFrameId = null;
+        let wavePhase = 0;
+
+        // Initialize App on Window load
+        window.onload = function() {
+            canvas = document.getElementById('wave-canvas');
+            if (canvas) {
+                ctx = canvas.getContext('2d');
+            }
+
+            // Web Speech Support Audit check
+            if (!('speechSynthesis' in window) || !SpeechRecognition) {
+                isCompatibilityOk = false;
+                document.getElementById('compat-alert-modal').classList.remove('hidden');
+                document.getElementById('compat-alert-modal').classList.add('flex');
+            }
+
+            // Init SpeechRecognition engine if support is valid
+            if (isCompatibilityOk && SpeechRecognition) {
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = function() {
+                    setSTTUIState(true);
+                    startCanvasWave();
+                };
+
+                recognition.onresult = function(event) {
+                    clearTimeout(sttTimeout);
+                    const recognizedText = event.results[0][0].transcript;
+                    analyzeSpeechFeedback(recognizedText);
+                };
+
+                recognition.onerror = function(event) {
+                    clearTimeout(sttTimeout);
+                    stopCanvasWave();
+                    setSTTUIState(false);
+                    
+                    if (event.error === 'no-speech') {
+                        showInAppToast("녹음된 목소리가 없습니다. 발음을 확인해 주세요.", "warning");
+                    } else if (event.error === 'not-allowed') {
+                        showInAppToast("마이크 권한을 승인해야 실시간 발음 진단이 가능합니다.", "danger");
+                    } else {
+                        showInAppToast("음성 인식 과정에서 지연 오류가 발생했습니다.", "warning");
+                    }
+                };
+
+                recognition.onend = function() {
+                    setSTTUIState(false);
+                    stopCanvasWave();
+                };
+            }
+
+            // Load localStorage state
+            const savedData = localStorage.getItem('talkecho_saves');
+            if (savedData) {
+                try {
+                    scoreRecords = JSON.parse(savedData);
+                } catch(e) {
+                    scoreRecords = {};
+                }
+            }
+
+            renderCategoryList();
+            renderDialogueList();
+            renderActiveSentence();
+            updateLevelBadge();
+
+            lucide.createIcons();
+        };
+
+        // Close compatibility Modal and enter demo mode
+        function closeCompatModal() {
+            document.getElementById('compat-alert-modal').classList.add('hidden');
+            document.getElementById('compat-alert-modal').classList.remove('flex');
+            showInAppToast("체험용 가상 녹음 세션 모드로 진입했습니다.", "info");
+        }
+
+        // Custom Confirm Trigger
+        function showCustomConfirm(title, message, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            
+            const modal = document.getElementById('custom-confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            customConfirmCallback = callback;
+        }
+
+        function closeConfirmModal(result) {
+            const modal = document.getElementById('custom-confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            
+            if (customConfirmCallback) {
+                customConfirmCallback(result);
+                customConfirmCallback = null;
+            }
+        }
+
+        // Render Desktop category selector lists
+        function renderCategoryList() {
+            const container = document.getElementById('desktop-category-list');
+            container.innerHTML = '';
+
+            Object.values(APP_DATA).forEach(cat => {
+                const isSelected = cat.id === currentContext;
+                const activeClasses = isSelected 
+                    ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400' 
+                    : 'border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/40';
+
+                // Calculate category completion rate
+                const doneCount = getCategoryCompletedCount(cat.id);
+                const totalCount = cat.sentences.length;
+                const percentage = Math.round((doneCount / totalCount) * 100);
+
+                const itemHtml = `
+                    <button onclick="changeContext('${cat.id}')" class="w-full text-left p-3.5 rounded-2xl border ${activeClasses} transition-all flex items-center justify-between group">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-2xl">${cat.icon}</span>
+                            <div>
+                                <h4 class="text-xs font-bold ${isSelected ? 'text-brand-600 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300 group-hover:text-brand-500'}">${cat.title_en}</h4>
+                                <p class="text-[10px] text-slate-400 mt-0.5">${cat.title_ko} 실시간 패턴</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full ${isSelected ? 'bg-brand-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}">
+                            ${percentage}% 완료
+                        </span>
+                    </button>
+                `;
+                container.insertAdjacentHTML('beforeend', itemHtml);
+            });
+        }
+
+        // Render Active dialogue's sentence list stack
+        function renderDialogueList() {
+            const container = document.getElementById('dialogue-list-container');
+            container.innerHTML = '';
+
+            const activeCat = APP_DATA[currentContext];
+            document.getElementById('sentence-count-label').textContent = `총 ${activeCat.sentences.length}개 표현`;
+
+            activeCat.sentences.forEach((sentence, index) => {
+                const isCurrent = index === currentIndex;
+                const savedScore = scoreRecords[`${currentContext}_${index}`] || 0;
+                const isCompleted = savedScore >= 60;
+
+                let stateBadge = '';
+                let borderStyle = '';
+                if (isCurrent) {
+                    borderStyle = 'border-brand-500 bg-brand-50/10 dark:bg-brand-900/10 shadow-sm';
+                    stateBadge = `<span class="text-[10px] font-bold text-brand-500 animate-pulse">훈련 중</span>`;
+                } else if (isCompleted) {
+                    borderStyle = 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 opacity-80';
+                    stateBadge = `<span class="text-[10px] font-black text-success-500">${savedScore}점 Pass</span>`;
+                } else {
+                    borderStyle = 'border-slate-100 dark:border-slate-800 opacity-60 hover:opacity-100';
+                    stateBadge = `<i data-lucide="circle" class="w-3.5 h-3.5 text-slate-300"></i>`;
+                }
+
+                const indicatorIcon = isCompleted 
+                    ? `<span class="w-5 h-5 flex-shrink-0 flex items-center justify-center text-[10px] font-extrabold bg-success-500 text-white rounded-full"><i data-lucide="check" class="w-3 h-3"></i></span>`
+                    : `<span class="w-5 h-5 flex-shrink-0 flex items-center justify-center text-[10px] font-extrabold bg-slate-200 dark:bg-slate-700 text-slate-400 rounded-full">${index + 1}</span>`;
+
+                const rowHtml = `
+                    <button onclick="selectSentence(${index})" class="w-full flex items-center justify-between p-3.5 rounded-2xl border ${borderStyle} text-left transition duration-200">
+                        <div class="flex items-center space-x-3 overflow-hidden mr-2">
+                            ${indicatorIcon}
+                            <div class="overflow-hidden">
+                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300 truncate">${sentence.en}</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5 truncate">${sentence.ko}</p>
+                            </div>
+                        </div>
+                        ${stateBadge}
+                    </button>
+                `;
+                container.insertAdjacentHTML('beforeend', rowHtml);
+            });
+            lucide.createIcons();
+        }
+
+        // Render detailed sentence workspace in core cards
+        function renderActiveSentence() {
+            const activeCat = APP_DATA[currentContext];
+            const sentence = activeCat.sentences[currentIndex];
+
+            // Header labels
+            document.getElementById('active-icon').textContent = activeCat.icon;
+            document.getElementById('active-category-title').textContent = `${activeCat.title_en} (${activeCat.title_ko})`;
+            document.getElementById('active-category-desc').textContent = activeCat.desc;
+
+            // Completion stats
+            const done = getCategoryCompletedCount(currentContext);
+            const total = activeCat.sentences.length;
+            const percentage = Math.round((done / total) * 100);
+            document.getElementById('session-progress-text').textContent = `${percentage}% (${done} / ${total} 완료)`;
+
+            // Main central English block
+            document.getElementById('target-label').textContent = `Target Sentence ${String(currentIndex + 1).padStart(2, '0')}`;
+            document.getElementById('current-target-en').textContent = sentence.en;
+            document.getElementById('current-target-ko').textContent = `힌트 번역: ${sentence.ko}`;
+            document.getElementById('current-target-tips').textContent = sentence.tips;
+
+            // Reset translation text input area
+            document.getElementById('user-trans-input').value = '';
+
+            // Render existing scores feedback context if already completed
+            const savedScore = scoreRecords[`${currentContext}_${currentIndex}`] || null;
+            if (savedScore !== null) {
+                renderEvaluationUIPanels(savedScore, sentence.en, 0, "이미 완료하여 저장된 문장 데이터셋입니다. 마이크를 클릭해 새로 발음해보세요.");
+            } else {
+                document.getElementById('feedback-box').classList.add('hidden');
+            }
+        }
+
+        // Change global active context
+        function changeContext(catId) {
+            currentContext = catId;
+            currentIndex = 0;
+
+            // Sync selectors
+            document.getElementById('context-select').value = catId;
+            document.getElementById('mobile-context-select').value = catId;
+
+            renderCategoryList();
+            renderDialogueList();
+            renderActiveSentence();
+            showInAppToast(`${APP_DATA[catId].title_en} 상황별 학습으로 이동했습니다.`, "info");
+        }
+
+        // Change active sentence
+        function selectSentence(index) {
+            currentIndex = index;
+            renderDialogueList();
+            renderActiveSentence();
+        }
+
+        // Audio Speech Synthesis TTS Control
+        function playTTS() {
+            const activeSentence = APP_DATA[currentContext].sentences[currentIndex].en;
+            
+            if (!('speechSynthesis' in window)) {
+                showInAppToast("사용 중인 브라우저가 목소리 출력을 제한하고 있습니다.", "warning");
+                return;
+            }
+
+            // Cancel running TTS to avoid overlap speech blocks
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(activeSentence);
+            utterance.lang = 'en-US';
+            utterance.rate = playRate;
+
+            // Attempt to load clean Google US voice if available
+            const voices = window.speechSynthesis.getVoices();
+            const engVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Samantha')));
+            if (engVoice) {
+                utterance.voice = engVoice;
+            }
+
+            window.speechSynthesis.speak(utterance);
+            showInAppToast("원어민 샘플 보이스를 청취합니다.", "info");
+        }
+
+        // Adjust speaking rate
+        function setSpeed(rate) {
+            playRate = rate;
+            const rates = [0.8, 1.0, 1.2];
+            rates.forEach(r => {
+                const btn = document.getElementById(`speed-${String(r).replace('.', '')}`);
+                if (btn) {
+                    if (r === rate) {
+                        btn.className = "text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-brand-600 dark:text-white shadow-sm";
+                    } else {
+                        btn.className = "text-[11px] font-bold px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-slate-100";
+                    }
+                }
+            });
+            showInAppToast(`재생 배속을 ${rate}배속으로 변경했습니다.`, "info");
+        }
+
+        // Audio Recording Toggle (STT Control flow)
+        function toggleSTT() {
+            // Check compatibility fallback
+            if (!isCompatibilityOk || !recognition) {
+                simulateSTTFallback();
+                return;
+            }
+
+            if (!isRecording) {
+                try {
+                    isRecording = true;
+                    recognition.start();
+                    
+                    // Trigger silence safety timeout (8 seconds max)
+                    sttTimeout = setTimeout(() => {
+                        if (isRecording) {
+                            recognition.stop();
+                            showInAppToast("무음 입력 감지 기간(8초)이 종료되어 안전하게 정지합니다.", "warning");
+                        }
+                    }, 8000);
+
+                } catch (e) {
+                    isRecording = false;
+                    setSTTUIState(false);
+                    stopCanvasWave();
+                    showInAppToast("마이크 인터페이스 연결 에러가 발생했습니다.", "danger");
+                }
+            } else {
+                isRecording = false;
+                recognition.stop();
+            }
+        }
+
+        // Adjust micro-interaction state graphics
+        function setSTTUIState(active) {
+            const btn = document.getElementById('main-mic-btn');
+            const icon = document.getElementById('main-mic-icon');
+            const statusPill = document.getElementById('stt-status-pill');
+            const statusLabel = document.getElementById('mic-status-label');
+            const r1 = document.getElementById('mic-ring-1');
+            const r2 = document.getElementById('mic-ring-2');
+            const canvasEl = document.getElementById('wave-canvas');
+
+            if (active) {
+                btn.className = "relative z-10 w-20 h-20 bg-danger-500 hover:scale-105 active:scale-95 text-white rounded-full flex items-center justify-center shadow-lg transition duration-300";
+                icon.setAttribute('data-lucide', 'square');
+                statusPill.className = "text-[10px] text-danger-500 font-bold animate-pulse";
+                statusPill.textContent = "듣고 분석하는 중...";
+                statusLabel.className = "text-xs font-bold text-danger-500 text-center leading-relaxed animate-pulse";
+                statusLabel.textContent = "영어로 편하게 말해보세요. 음성 분석을 위해 말을 끝내고 빨간 버튼을 다시 탭하세요.";
+                r1.classList.remove('hidden');
+                r2.classList.remove('hidden');
+                canvasEl.classList.remove('hidden');
+            } else {
+                btn.className = "relative z-10 w-20 h-20 bg-gradient-to-tr from-brand-600 to-indigo-600 hover:scale-105 active:scale-95 text-white rounded-full flex items-center justify-center shadow-premium transition duration-300";
+                icon.setAttribute('data-lucide', 'mic');
+                statusPill.className = "text-[10px] text-slate-400 font-bold";
+                statusPill.textContent = "마이크 대기 중";
+                statusLabel.className = "text-xs font-bold text-slate-400 text-center leading-relaxed";
+                statusLabel.textContent = "마이크 단추를 터치하고 영어로 말해보세요.";
+                r1.classList.add('hidden');
+                r2.classList.add('hidden');
+                canvasEl.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // Fallback generator simulation when browser misses STT API
+        function simulateSTTFallback() {
+            showInAppToast("브라우저 환경 제한으로 가상 발음 시뮬레이션 진단 모드로 진행합니다.", "warning");
+            setSTTUIState(true);
+            startCanvasWave();
+
+            setTimeout(() => {
+                setSTTUIState(false);
+                stopCanvasWave();
+                
+                // Fetch correct target directly to display passing simulation
+                const sentence = APP_DATA[currentContext].sentences[currentIndex].en;
+                analyzeSpeechFeedback(sentence);
+            }, 2500);
+        }
+
+        // Vector Wave Visualizer Draw Loop
+        function startCanvasWave() {
+            if (!canvas) return;
+            wavePhase = 0;
+            drawWaveframe();
+        }
+
+        function stopCanvasWave() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            if (ctx && canvas) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function drawWaveframe() {
+            if (!ctx || !canvas) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+            grad.addColorStop(0, '#3b82f6');
+            grad.addColorStop(1, '#6366f1');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2.5;
+
+            const midY = canvas.height / 2;
+            const w = canvas.width;
+
+            ctx.moveTo(0, midY);
+            for (let x = 0; x < w; x++) {
+                // Wave formula: composite Sine waves for fluid dynamic look
+                const scale = Math.sin(x * Math.PI / w); // Fade ends to zero
+                const amp = (Math.sin(wavePhase + x * 0.08) * 6 + Math.cos(wavePhase * 0.5 + x * 0.03) * 3) * scale;
+                ctx.lineTo(x, midY + amp);
+            }
+            ctx.stroke();
+
+            wavePhase += 0.18;
+            animationFrameId = requestAnimationFrame(drawWaveframe);
+        }
+
+        // Lexical token string analysis comparison algorithms
+        function analyzeSpeechFeedback(speechResultText) {
+            const targetSentence = APP_DATA[currentContext].sentences[currentIndex].en;
+            
+            // Text cleansing (Strip cases, whitespaces, symbols, commas)
+            const clean = str => str.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").trim();
+            
+            const targetClean = clean(targetSentence);
+            const resultClean = clean(speechResultText);
+
+            const targetTokens = targetSentence.split(/\s+/);
+            const recognizedTokens = resultClean.split(/\s+/);
+
+            let matchedCount = 0;
+            let feedbackHtml = '';
+
+            targetTokens.forEach(word => {
+                const cleanWord = clean(word);
+                const foundIndex = recognizedTokens.indexOf(cleanWord);
+
+                if (foundIndex !== -1) {
+                    matchedCount++;
+                    // Render green highlighted correct word chip
+                    feedbackHtml += `<span class="text-success-600 dark:text-success-500 mr-2 inline-block font-black cursor-help" title="일치함">${word}</span>`;
+                    // Remove to prevent duplicate mapping
+                    recognizedTokens.splice(foundIndex, 1);
+                } else {
+                    // Render red crossed error word chip
+                    feedbackHtml += `<span class="text-danger-500 dark:text-danger-400 line-through decoration-danger-400 decoration-2 mr-2 inline-block cursor-help" title="미인식 또는 발음 왜곡">${word}</span>`;
+                }
+            });
+
+            // Calculate score percent
+            let pronunciationScore = Math.round((matchedCount / targetTokens.length) * 100);
+            pronunciationScore = Math.min(100, Math.max(0, pronunciationScore));
+
+            // Persistence write
+            const key = `${currentContext}_${currentIndex}`;
+            const existingBest = scoreRecords[key] || 0;
+            if (pronunciationScore > existingBest) {
+                scoreRecords[key] = pronunciationScore;
+                localStorage.setItem('talkecho_saves', JSON.stringify(scoreRecords));
+            }
+
+            // Sync rendering UI panels
+            renderEvaluationUIPanels(pronunciationScore, speechResultText, 0, null);
+            document.getElementById('word-matching-output').innerHTML = feedbackHtml;
+
+            // Trigger score notification
+            if (pronunciationScore >= 60) {
+                showInAppToast(`통과! 발음 매칭 ${pronunciationScore}점을 기록했습니다.`, "success");
+            } else {
+                showInAppToast(`조금 더 정확한 억양으로 다시 발음해보세요. (${pronunciationScore}점)`, "warning");
+            }
+
+            renderCategoryList();
+            renderDialogueList();
+            updateLevelBadge();
+        }
+
+        // Evaluate translation input logic
+        function submitTranslation() {
+            const userInput = document.getElementById('user-trans-input').value.trim();
+            if (!userInput) {
+                showInAppToast("번역 테스트 공간에 번역문을 먼저 타이핑해 주세요.", "warning");
+                return;
+            }
+
+            const activeSentence = APP_DATA[currentContext].sentences[currentIndex];
+            const targetKoClean = activeSentence.ko.replace(/\s+/g, '');
+            const userInputClean = userInput.replace(/\s+/g, '');
+
+            // Keyword analysis indexer
+            let matchedKeywords = 0;
+            activeSentence.keywords.forEach(kw => {
+                if (userInput.includes(kw)) {
+                    matchedKeywords++;
+                }
+            });
+
+            const keywordRatio = matchedKeywords / activeSentence.keywords.length;
+
+            // Compute overlapping char similarity score
+            let overlappingChars = 0;
+            for (let i = 0; i < userInputClean.length; i++) {
+                if (targetKoClean.includes(userInputClean[i])) {
+                    overlappingChars++;
+                }
+            }
+            
+            const charRatio = overlappingChars / Math.max(targetKoClean.length, userInputClean.length);
+            
+            // Weighted average formula
+            let translationScore = Math.round((keywordRatio * 0.6 + charRatio * 0.4) * 100);
+            translationScore = Math.min(100, Math.max(10, translationScore));
+
+            // Sync visual translation indicator values
+            const scoreLabel = document.getElementById('trans-score-label');
+            const progress = document.getElementById('trans-progress-bar');
+            const desc = document.getElementById('trans-verdict-desc');
+
+            scoreLabel.textContent = `${translationScore}% 번역 일치`;
+            progress.style.width = `${translationScore}%`;
+
+            if (translationScore >= 80) {
+                desc.textContent = "모범 답안의 맥락과 주요 단어 일치도가 완벽합니다!";
+                desc.className = "text-[10px] text-success-600 dark:text-success-400 font-bold leading-normal";
+                showInAppToast(`번역 일치 검사 완료! 점수: ${translationScore}점`, "success");
+            } else if (translationScore >= 50) {
+                desc.textContent = `유사하게 뜻은 통하나 조사가 다르거나 오타가 있을 수 있습니다. (모범안: ${activeSentence.ko})`;
+                desc.className = "text-[10px] text-warning-500 leading-normal";
+                showInAppToast(`통과 기준을 만족했습니다. (${translationScore}점)`, "info");
+            } else {
+                desc.textContent = `핵심 의미를 조금 더 살려서 보정해 보세요. (모범안: ${activeSentence.ko})`;
+                desc.className = "text-[10px] text-danger-500 leading-normal";
+                showInAppToast(`정밀 검정 결과 오차가 존재합니다.`, "warning");
+            }
+
+            // Bring the diagnostic feedback box into view
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.remove('hidden');
+            feedbackBox.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Render visual gauge progress circular scoring elements
+        function renderEvaluationUIPanels(score, resultText, transScore, optText) {
+            const fBox = document.getElementById('feedback-box');
+            fBox.classList.remove('hidden');
+
+            const scoreGauge = document.getElementById('gauge-progress');
+            const scoreLabel = document.getElementById('gauge-score-value');
+            const tierLabel = document.getElementById('feedback-match-tier');
+            const wordHighlight = document.getElementById('word-matching-output');
+
+            // Set dynamic Gauge circle stroke dash offsets
+            const circumference = 339.29; // 2 * PI * 54
+            const offset = circumference - (score / 100) * circumference;
+            scoreGauge.style.strokeDashoffset = offset;
+            scoreLabel.textContent = score;
+
+            // Tier evaluation
+            if (score >= 85) {
+                tierLabel.textContent = "Perfect! Excellent Pronunciation";
+                tierLabel.className = "text-xs font-bold px-3 py-1 bg-success-50 dark:bg-success-950/20 text-success-500 rounded-full";
+            } else if (score >= 60) {
+                tierLabel.textContent = "Good Performance!";
+                tierLabel.className = "text-xs font-bold px-3 py-1 bg-brand-50 dark:bg-brand-950/20 text-brand-500 rounded-full";
+            } else {
+                tierLabel.textContent = "Try Again! Re-pronounce";
+                tierLabel.className = "text-xs font-bold px-3 py-1 bg-danger-50 dark:bg-danger-950/20 text-danger-500 rounded-full";
+            }
+
+            // Word chip fallback container filler
+            if (optText) {
+                wordHighlight.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">${optText}</p>`;
+            } else if (resultText) {
+                const targetText = APP_DATA[currentContext].sentences[currentIndex].en;
+                // Generate fast default display if highlight is busy
+                if (wordHighlight.innerHTML.trim() === '') {
+                    wordHighlight.textContent = `인식 결과: "${resultText}"`;
+                }
+            }
+
+            fBox.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Next sentence navigator
+        function goToNextSentence() {
+            const total = APP_DATA[currentContext].sentences.length;
+            if (currentIndex < total - 1) {
+                currentIndex++;
+                renderDialogueList();
+                renderActiveSentence();
+                showInAppToast("다음 문장 훈련 단계로 진행합니다.", "info");
+            } else {
+                showInAppToast("축하합니다! 현재 카테고리의 모든 시나리오 표현 훈련을 완료했습니다.", "success");
+            }
+        }
+
+        // Reset feedback form
+        function resetActiveFeedbackState() {
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('user-trans-input').value = '';
+            showInAppToast("학습 세션을 새로고침했습니다.", "info");
+        }
+
+        // Prompt custom modal instead of unsafe window.confirm
+        function promptResetProgress() {
+            showCustomConfirm(
+                "학습 기록 초기화", 
+                "정말로 모든 학습 점수와 진행 현황을 리셋하고 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+                (confirmed) => {
+                    if (confirmed) {
+                        resetLearningProgress();
+                    }
+                }
+            );
+        }
+
+        // Reset local persistence tracking logs
+        function resetLearningProgress() {
+            scoreRecords = {};
+            localStorage.removeItem('talkecho_saves');
+            currentIndex = 0;
+            renderCategoryList();
+            renderDialogueList();
+            renderActiveSentence();
+            updateLevelBadge();
+            showInAppToast("학습 진행 데이터가 완전히 초기화되었습니다.", "info");
+        }
+
+        // Calculate Level Tier stats based on cumulative scores
+        function updateLevelBadge() {
+            let totalPassed = 0;
+            Object.values(scoreRecords).forEach(val => {
+                if (val >= 60) totalPassed++;
+            });
+
+            const levelElement = document.getElementById('level-badge');
+            if (totalPassed >= 8) {
+                levelElement.textContent = "Master Lvl 4";
+                levelElement.className = "text-xs font-extrabold text-indigo-600 dark:text-indigo-400";
+            } else if (totalPassed >= 5) {
+                levelElement.textContent = "Expert Lvl 3";
+                levelElement.className = "text-xs font-extrabold text-purple-500";
+            } else if (totalPassed >= 2) {
+                levelElement.textContent = "Intermediate Lvl 2";
+                levelElement.className = "text-xs font-extrabold text-brand-500";
+            } else {
+                levelElement.textContent = "Beginner Lvl 1";
+                levelElement.className = "text-xs font-extrabold text-slate-500 dark:text-slate-300";
+            }
+        }
+
+        // Helper calculations
+        function getCategoryCompletedCount(catId) {
+            let count = 0;
+            const sentences = APP_DATA[catId].sentences;
+            sentences.forEach((s, idx) => {
+                const score = scoreRecords[`${catId}_${idx}`] || 0;
+                if (score >= 60) count++;
+            });
+            return count;
+        }
+
+        // Custom Premium In-app toast notification helper
+        function showInAppToast(text, type = 'info') {
+            const toast = document.getElementById('toast-container');
+            const label = document.getElementById('toast-text-box');
+            const iconBox = document.getElementById('toast-icon-box');
+
+            label.textContent = text;
+            
+            // Customize style base on types
+            if (type === 'success') {
+                iconBox.setAttribute('data-lucide', 'check-circle');
+                iconBox.className = "w-5 h-5 text-success-500";
+            } else if (type === 'danger') {
+                iconBox.setAttribute('data-lucide', 'shield-alert');
+                iconBox.className = "w-5 h-5 text-danger-500";
+            } else if (type === 'warning') {
+                iconBox.setAttribute('data-lucide', 'alert-triangle');
+                iconBox.className = "w-5 h-5 text-warning-500";
+            } else {
+                iconBox.setAttribute('data-lucide', 'info');
+                iconBox.className = "w-5 h-5 text-brand-500";
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3500);
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                themeIcon.setAttribute('data-lucide', 'moon');
+                localStorage.setItem('talkecho_theme', 'light');
+            } else {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                themeIcon.setAttribute('data-lucide', 'sun');
+                localStorage.setItem('talkecho_theme', 'dark');
+            }
+            lucide.createIcons();
+            showInAppToast("화면 조명 모드를 변경했습니다.", "info");
+        }
+
+        // Init theme state
+        if (localStorage.getItem('talkecho_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+        }
+    </script>
+</body>
+</html>
